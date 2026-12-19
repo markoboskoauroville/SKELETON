@@ -120,6 +120,21 @@ HAND_POSES["jnana"] = {"index": (0.874, 0.989, 0.692), "middle": (0.06, 0.06, 0.
 HAND_POSES["yoni"]["index"] = (0.178, 0.0, 0.0)
 HAND_POSES["yoni"]["thumb"] = {"cmc": (-32.2, 65.0, 0.0), "mcp": 0.0, "ip": 0.0}
 HAND_POSES["chin"] = HAND_POSES["jnana"]
+# Hridaya, Bihar p.432 (solve_hridaya(), 19.12.2026): index tip at the root of the thumb, middle and ring tips on the
+# thumb tip side by side, little straight; pads measured 0.0 mm apart in fk
+HAND_POSES["hridaya"] = {"index": (0.809, 0.999, 0.699), "middle": (0.567, 0.675, 0.517),
+                         "ring": (0.603, 0.649, 0.499), "little": (0.05, 0.05, 0.03), "spread": 4.0,
+                         "thumb": {"cmc": (39.816, 42.332, 13.083), "mcp": 15.473, "ip": 17.123}}
+# Face mudras, solved on the posed mannequin with YOGA_ASANAS hands/mudras.py --solve (19.12.2026): the finger pads
+# on points of its own face (contacts measured 0-2 mm, see hands/renders/<id>/mudra.json)
+# Nasagra, Bihar p.379 (right hand): index and middle on the eyebrow centre, thumb by the right nostril, ring by the
+# left, little folded
+HAND_POSES["nasagra"] = {'index': (0.332, 0.365, 0.232), 'middle': (0.336, 0.37, 0.235), 'ring': (0.564, 0.62, 0.395), 'little': (0.9, 0.99, 0.63), 'spread': -0.294, 'thumb': {'cmc': (13.71, 25.042, -0.299), 'mcp': 36.216, 'ip': 28.973}}
+# Shanmukhi, Bihar p.447: thumbs on the ears, index on the eyes, middle on the nostrils, ring and little above and
+# below the lips; elbows sideways, at most 0.18 m above the shoulders (little finger 5.9 mm off its point then)
+HAND_POSES["shanmukhi"] = {'index': (0.145, 0.16, 0.101), 'middle': (0.228, 0.251, 0.16), 'ring': (0.294, 0.323, 0.206), 'little': (0.364, 0.4, 0.255), 'spread': -1.461, 'thumb': {'cmc': (-48.001, 26.591, -26.069), 'mcp': 60.0, 'ip': 48.0}}
+# bhairavi (p.431) = dhyana hands, the left on top (placement only)
+HAND_POSES["bhairavi"] = HAND_POSES["dhyana"]
 
 
 def local_rotations(side, pose):
@@ -306,9 +321,88 @@ def grid_solve(make, ranges, cost, rounds=3, steps=9):
     return best
 
 
+def nelder_mead(f, x0, step, lo, hi, iters=3000, tol=1e-7):
+    """Minimise f(x) over the box lo..hi (plain python, no scipy in Blender); x0, step, lo, hi are lists."""
+    clamp = lambda x: [min(h, max(l, v)) for v, l, h in zip(x, lo, hi)]                # noqa: E731
+    n_ = len(x0)
+    pts = [clamp(list(x0))]
+    for i in range(n_):
+        p = list(x0)
+        p[i] += step[i]
+        pts.append(clamp(p))
+    vals = [f(p) for p in pts]
+    for _ in range(iters):
+        order = sorted(range(n_ + 1), key=lambda i: vals[i])
+        pts, vals = [pts[i] for i in order], [vals[i] for i in order]
+        if abs(vals[-1] - vals[0]) < tol:
+            break
+        c = [sum(p[i] for p in pts[:-1]) / n_ for i in range(n_)]
+        xr = clamp([c[i] + (c[i] - pts[-1][i]) for i in range(n_)])
+        fr = f(xr)
+        if fr < vals[0]:
+            xe = clamp([c[i] + 2 * (c[i] - pts[-1][i]) for i in range(n_)])
+            fe = f(xe)
+            pts[-1], vals[-1] = (xe, fe) if fe < fr else (xr, fr)
+        elif fr < vals[-2]:
+            pts[-1], vals[-1] = xr, fr
+        else:
+            xc = clamp([c[i] + 0.5 * (pts[-1][i] - c[i]) for i in range(n_)])
+            fc = f(xc)
+            if fc < vals[-1]:
+                pts[-1], vals[-1] = xc, fc
+            else:
+                pts = [pts[0]] + [clamp([pts[0][i] + 0.5 * (p[i] - pts[0][i]) for i in range(n_)]) for p in pts[1:]]
+                vals = [vals[0]] + [f(p) for p in pts[1:]]
+    i = min(range(n_ + 1), key=lambda k: vals[k])
+    return vals[i], pts[i]
+
+
+def restart_solve(f, x0, step, lo, hi, rounds=4):
+    """Nelder-Mead restarted from its own best (escapes a collapsed simplex)."""
+    best = (f(x0), list(x0))
+    for _ in range(rounds):
+        best = min(best, nelder_mead(f, best[1], step, lo, hi), key=lambda b: b[0])
+    return best
+
+
+def pad_gap(F, a, b):
+    """Gap (m) between the tip pads of two finger bones (tip centres minus both radii)."""
+    return (tip_centre(F, a) - tip_centre(F, b)).length - F[a][2] * 0.9 - F[b][2] * 0.9
+
+
+def hridaya_pose(x):
+    i1, i2, m1, m2, m3, r1, r2, r3, fl, pa, ro, mc, ip = x
+    return {"index": (i1, i2, i2 * 0.7), "middle": (m1, m2, m3), "ring": (r1, r2, r3), "little": (0.05, 0.05, 0.03),
+            "spread": 4.0, "thumb": {"cmc": (fl, pa, ro), "mcp": mc, "ip": ip}}
+
+
+def solve_hridaya():
+    """Bihar p.432: index tip at the root of the thumb (as jnana), middle and ring tips on the thumb tip side by side,
+    little straight. Returns (cost, pose dict)."""
+    def cost(x):
+        F = fk("L", hridaya_pose(x))
+        t = tip_centre(F, "index3.L")
+        a, b = F["thumb2.L"][0].translation, F["thumb3.L"][0].translation
+        d, u = seg_dist(t, a, b)
+        want = F["index3.L"][2] * 0.86 + F["thumb2.L"][2] * 0.95
+        c = abs(d - want) * 1000 + 3 * abs(u - 0.35)
+        c += abs(pad_gap(F, "middle3.L", "thumb3.L")) * 1000 + abs(pad_gap(F, "ring3.L", "thumb3.L")) * 1000
+        c += max(0.0, -pad_gap(F, "middle3.L", "ring3.L")) * 1000 + max(0.0, -pad_gap(F, "index3.L", "middle3.L")) * 1000
+        return c
+    j = HAND_POSES["jnana"]
+    x0 = [j["index"][0], j["index"][1], 0.6, 0.7, 0.4, 0.6, 0.7, 0.4, *j["thumb"]["cmc"], 8.0, 8.0]
+    st = [0.1, 0.1, 0.15, 0.15, 0.1, 0.15, 0.15, 0.1, 8, 8, 8, 8, 8]
+    lo = [0.3, 0.3, 0, 0, 0, 0, 0, 0, -20, 0, -20, -10, -10]
+    hi = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 60, 80, 60, 50, 50]
+    c, x = restart_solve(cost, x0, st, lo, hi)
+    p = hridaya_pose([round(v, 3) for v in x])
+    p["index"] = tuple(round(v, 3) for v in p["index"])
+    return round(c, 3), p
+
+
 def solve_mudras():
     """Print the numbers for HAND_POSES (jnana: index tip on the inside of the thumb; yoni: tips on the mid-plane)."""
-    out = {}
+    out = {"hridaya": solve_hridaya()}
     # jnana / chin: thumb opposed a little, the index tip against the inside (index side) of the thumb's first phalanx,
     # near its root; the middle, ring and little straight and slightly apart
     def jn(c1, c2, pa, fl):
