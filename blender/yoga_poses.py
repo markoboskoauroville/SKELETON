@@ -25,7 +25,7 @@ import mannequin as MQ  # noqa: E402
 import render_mannequin as RM  # noqa: E402
 
 V = Vector
-UA, FA, TH, SH = 0.28, 0.25, 0.43, 0.44     # mannequin limb lengths (rest units = metres at 1.75 m)
+UA, FA, TH, SH = 0.325, 0.25, 0.43, 0.44    # Y4d-7 arms: UA was 0.28 (put back: 0.28)     # mannequin limb lengths (rest units = metres at 1.75 m)
 PEL, CHEST, NECK, HEAD = 0.20, 0.27, 0.15, 0.15
 
 

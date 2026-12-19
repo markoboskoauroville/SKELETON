@@ -33,11 +33,11 @@ REST_JOINTS = {
     "centerHead":     (0.00, 0.0, 1.60),
     "topHead":        (0.00, 0.0, 1.75),
     "leftShoulder":   (0.19, 0.0, 1.43),
-    "leftElbow":      (0.47, 0.0, 1.43),
-    "leftWrist":      (0.72, 0.0, 1.43),
+    "leftElbow":      (0.515, 0.0, 1.43),   # Y4d-7 arms: was 0.47
+    "leftWrist":      (0.765, 0.0, 1.43),   # was 0.72
     "rightShoulder":  (-0.19, 0.0, 1.43),
-    "rightElbow":     (-0.47, 0.0, 1.43),
-    "rightWrist":     (-0.72, 0.0, 1.43),
+    "rightElbow":     (-0.515, 0.0, 1.43),  # was -0.47
+    "rightWrist":     (-0.765, 0.0, 1.43),  # was -0.72
     "leftHip":        (0.10, 0.0, 0.95),
     "leftKnee":       (0.10, 0.0, 0.52),
     "leftAnkle":      (0.10, 0.0, ANKLE_HEIGHT),
