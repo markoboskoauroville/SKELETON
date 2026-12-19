@@ -18,9 +18,11 @@ import bmesh
 from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import hands as HANDS  # noqa: E402  real hands: finger bones, wood, hand poses (19.12.2026)
 REST_HEIGHT = 1.75
 ANKLE_HEIGHT = 0.08          # ankle joint above the sole in the rest pose
-HAND_LEN = 0.18
+HAND_LEN = 0.10             # hand bone: wrist to the knuckles (the fingers are bones of their own, hands.py)
 FOOT_LEN = 0.22
 
 # Apple VNHumanBodyPose3DObservation joint names -> rest position (T-pose, Blender coords)
@@ -98,6 +100,8 @@ def rest_frames():
             length = (J[tj] - head).length
         elif rule == "hand":
             R = out[parent][0].to_3x3()
+            if name.endswith(".R"):        # Z = back of the hand on both sides (palm down in the T-pose), as the poses use it
+                R = R @ Matrix.Rotation(math.pi, 3, "Y")
             length = HAND_LEN
         else:  # foot: points forward (-Y), Z axis up
             R = frame_from(Vector((0, -1, 0)), Vector((1, 0, 0)))
@@ -289,6 +293,7 @@ def build_armature(coll):
         if parent:
             eb.parent = data.edit_bones[parent]
             eb.use_connect = False
+    HANDS.add_bones(data, frames)
     bpy.ops.object.mode_set(mode="OBJECT")
     for pb in arm.pose.bones:
         pb.rotation_mode = "QUATERNION"
@@ -346,14 +351,6 @@ def build_mannequin(coll, wood, arm):
         ball("Elbow." + S, el, 0.036, "forearm." + S)
         limb("Forearm." + S, el, wr, 0.034, 0.025, 0.030, 0.022, "forearm." + S)
         ball("Wrist." + S, wr, 0.027, "hand." + S)
-        # mitten hand: flat paddle (thin in Z, palm down in the T-pose) and a thumb toward the front
-        d = Vector((sx, 0, 0))
-        hand_prof = capsule_profile(0.165, 0.034, 0.042, 0.12)
-        part("Hand." + S, lathe(hand_prof), aim_matrix(wr + d * 0.012, wr + d * 0.2, Vector((0, -1, 0))),
-             "hand." + S, scale=(1.30, 0.62, 1.0))
-        tb = wr + d * 0.045 + Vector((0, -0.035, -0.006))
-        part("Thumb." + S, lathe(capsule_profile(0.07, 0.016, 0.012, 0.05)),
-             aim_matrix(tb, tb + Vector((sx * 0.7, -0.7, 0)), Vector((0, 0, 1))), "hand." + S)
         ball("Hip." + S, hp, 0.052, "thigh." + S)
         limb("Thigh." + S, hp, kn, 0.068, 0.047, 0.045, 0.040, "thigh." + S, bulge=0.12)
         ball("Knee." + S, kn, 0.050, "shin." + S)
@@ -365,6 +362,7 @@ def build_mannequin(coll, wood, arm):
         part("Foot." + S, lathe(capsule_profile((toe - heel).length, 0.040, 0.034, 0.25)),
              aim_matrix(heel, toe, Vector((1, 0, 0))), "foot." + S, scale=(1.15, 0.85, 1.0),
              flatten_below=0.0)
+    HANDS.build_parts(lambda name, bm, M, bone: part(name, bm, M, bone), rest_frames(), sys.modules[__name__])
     return parts
 
 
