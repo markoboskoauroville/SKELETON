@@ -183,6 +183,64 @@ def upward_dog(beta):
     return J, FLAT_HAND, {"L": top, "R": top}
 
 
+TRI_ANKLE_L, TRI_ANKLE_R = V((0.62, 0.0, MQ.ANKLE_HEIGHT)), V((-0.62, 0.0, MQ.ANKLE_HEIGHT))   # wide, as drawn
+TRI_KNEE_BEND = 0.06       # the left (front) leg is this much shorter than straight: knee "bent slightly"
+TRI_HAND = V((0.57, -0.09, 0.24))   # left wrist: the hand rests on the left ankle / top of the foot, in front of the shin
+
+
+def _circles(c1, r1, c2, r2):
+    """Upper intersection (largest z) of two circles in the XZ plane."""
+    d = (c2 - c1).length
+    a = (r1 * r1 - r2 * r2 + d * d) / (2 * d)
+    h = math.sqrt(max(0.0, r1 * r1 - a * a))
+    u = (c2 - c1).normalized()
+    p = c1 + u * a
+    perp = V((-u.z, 0, u.x))
+    if perp.z < 0:
+        perp = -perp
+    return p + perp * h
+
+
+def trikonasana(theta):
+    """Trikonasana, Bihar variation 1 as drawn (Asana Pranayama Mudra Bandha p.152): feet about a metre apart, left
+    foot turned out, bend to the left in the frontal plane (not forward), left knee a little bent, left hand on the left
+    foot, right arm vertical in one line with the left, palm forward; the head turns to look up at the right hand
+    (that turn is applied to the head bone after the pose, see ASANAS head). theta = side bend of the chest from
+    vertical. Both legs (nearly) straight fix where the hips are; the arms are one line, the lower hand on the ankle."""
+    pel = V((math.sin(0.55 * theta), 0, math.cos(0.55 * theta)))
+    ch = V((math.sin(theta), 0, math.cos(theta)))
+    nk = V((math.sin(theta * 1.05), -0.04, math.cos(theta * 1.05)))
+    J0 = torso(V((0, 0, 0)), pel, ch, nk, nk)
+    hl, hr = J0["leftHip"], J0["rightHip"]
+    flat = lambda v: V((v.x, 0, v.z))
+    root = _circles(flat(TRI_ANKLE_R - hr), TH + SH - 0.004, flat(TRI_ANKLE_L - hl), TH + SH - TRI_KNEE_BEND)
+    J = torso(root, pel, ch, nk, nk)
+    limb(J, "right", TRI_ANKLE_R - J["rightHip"], TRI_ANKLE_R - J["rightHip"], arm=False)
+    limb_ik(J, "left", TRI_ANKLE_L, n(0.9, -0.35, 0.25), arm=False)                  # knee over the toes
+    down = (TRI_HAND - J["leftShoulder"]).normalized()                                # the arm reaches the ankle
+    limb(J, "left", down, down)
+    limb(J, "right", -down, -down)                                                    # both arms one line
+    hands = {"L": (n(0.25, 0.1, -1), n(-0.3, 1, 0)),                                  # fingers down, palm to the leg
+             "R": (-down, n(0, -1, 0))}                                               # fingers up, palm forward
+    feet = {"L": (n(1, 0, 0), n(0, 0, -1)),                                           # front foot turned out 90
+            "R": (n(math.sin(deg(15)), -math.cos(deg(15)), 0), n(0, 0, -1))}         # back foot in by 15 deg
+    return J, hands, feet
+
+
+def trikonasana_reach(theta):
+    """Shoulder-to-ankle distance minus the arm's length (0 = the hand rests on the ankle)."""
+    J, _, _ = trikonasana(theta)
+    return (TRI_HAND - J["leftShoulder"]).length - (UA + FA)
+
+
+# Asanas of the yoga site (Y4): id -> title, sanskrit, builder, reach function for bisection (or None), head turn (deg
+# about the neck/head axis; + turns the face up toward the raised hand), source
+ASANAS = {
+    "trikonasana": ("Triangle Pose", "Trikonasana", trikonasana, trikonasana_reach, (deg(20), deg(85)),
+                    {"neck": 25, "head": 50}, "Bihar, Asana Pranayama Mudra Bandha, p.152, variation 1"),
+}
+
+
 # id, file title, sanskrit, builder, solve (lo, hi) or None, views, app entry
 POSES = [
     ("upward-salute", "Upward Salute", "Urdhva Hastasana", upward_salute, None, ("front", "three-quarter")),
