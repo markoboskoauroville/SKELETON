@@ -184,8 +184,8 @@ def upward_dog(beta):
 
 
 TRI_ANKLE_L, TRI_ANKLE_R = V((0.62, 0.0, MQ.ANKLE_HEIGHT)), V((-0.62, 0.0, MQ.ANKLE_HEIGHT))   # wide, as drawn
-TRI_KNEE_BEND = 0.06       # the left (front) leg is this much shorter than straight: knee "bent slightly"
-TRI_HAND = V((0.57, -0.09, 0.24))   # left wrist: the hand rests on the left ankle / top of the foot, in front of the shin
+TRI_KNEE_BEND = 0.0003     # both legs straight (Fable 19.12.2026; the Bihar text allows the front knee "slightly" bent)
+TRI_HAND = V((0.55, -0.09, 0.31))   # left wrist: legs straight, so the hand rests on the lower shin, in front of it
 
 
 def _circles(c1, r1, c2, r2):
@@ -233,11 +233,13 @@ def trikonasana_reach(theta):
     return (TRI_HAND - J["leftShoulder"]).length - (UA + FA)
 
 
-# Asanas of the yoga site (Y4): id -> title, sanskrit, builder, reach function for bisection (or None), head turn (deg
-# about the neck/head axis; + turns the face up toward the raised hand), source
+# Asanas of the yoga site (Y4): id -> title, sanskrit, builder, reach function for bisection (or None), bisection range,
+# head turn (deg about the neck/head axis, the sign that turns the face up is chosen), source, side (the body's side
+# the pose is done to, as drawn in the source)
 ASANAS = {
     "trikonasana": ("Triangle Pose", "Trikonasana", trikonasana, trikonasana_reach, (deg(20), deg(85)),
-                    {"neck": 25, "head": 50}, "Bihar, Asana Pranayama Mudra Bandha, p.152, variation 1"),
+                    {"neck": 25, "head": 50}, "Bihar, Asana Pranayama Mudra Bandha, p.152, variation 1",
+                    "left"),   # as the drawing; the book's text says right, then the other side
 }
 
 

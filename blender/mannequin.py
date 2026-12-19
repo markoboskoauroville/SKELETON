@@ -327,8 +327,16 @@ def build_mannequin(coll, wood, arm):
     # neck and head
     part("Neck", lathe(capsule_profile(0.13, 0.042, 0.038, 0.0)),
          Matrix.Translation((0, 0, 1.44)), "neck")
-    part("Head", lathe(egg_profile(n=20, top=1.0, bottom=0.78)),
-         Matrix.Translation((0, -0.008, 1.515)), "head", scale=(0.17, 0.20, 0.24))
+    head = part("Head", lathe(egg_profile(n=20, top=1.0, bottom=0.78)),
+                Matrix.Translation((0, -0.008, 1.515)), "head", scale=(0.17, 0.20, 0.24))
+    # nose: a small wooden wedge on the face, so every pose shows where the head looks (Fable, 19.12.2026)
+    mw = head.matrix_world
+    face_y = min((mw @ v.co).y for v in head.data.vertices
+                 if abs((mw @ v.co).z - 1.595) < 0.02 and abs((mw @ v.co).x) < 0.03)
+    n0 = Vector((0, face_y + 0.014, 1.612))
+    n1 = Vector((0, face_y - 0.030, 1.578))
+    part("Nose", lathe(capsule_profile((n1 - n0).length, 0.019, 0.010, 0.0)), aim_matrix(n0, n1, Vector((1, 0, 0))),
+         "head", scale=(0.85, 1.0, 1.0))
 
     for S, s, sx in (("L", "left", 1), ("R", "right", -1)):
         sh, el, wr = J[s + "Shoulder"], J[s + "Elbow"], J[s + "Wrist"]

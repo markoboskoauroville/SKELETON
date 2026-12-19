@@ -30,9 +30,21 @@ SIX = {   # camera direction toward the body (after the body is turned), pitch d
     "back": (V((0, -1, 0)), 6),
     "left": (V((-1, 0, 0)), 6),            # seen from the body's left side
     "right": (V((1, 0, 0)), 6),            # seen from the body's right side
-    "three-quarter": (V((-math.sin(math.radians(40)), math.cos(math.radians(40)), 0)), 12),
-    "top": (V((0, 1, 0)), 88),
+    "threequarter": (V((-math.sin(math.radians(40)), math.cos(math.radians(40)), 0)), 12),
+    "top": None,                           # straight down, see top_camera
 }
+
+
+def top_camera(cam, pts, margin=0.86):
+    """Straight down (orthographic, so the raised hand is not blown up), centred, the body as large as in the others."""
+    lo = V((min(q.x for q in pts), min(q.y for q in pts), min(q.z for q in pts)))
+    hi = V((max(q.x for q in pts), max(q.y for q in pts), max(q.z for q in pts)))
+    cd = cam.data
+    cd.type = "ORTHO"
+    cd.ortho_scale = max(hi.x - lo.x, hi.y - lo.y) / margin
+    cam.location = V(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, hi.z + 3.0))
+    cam.rotation_euler = (0, 0, 0)          # looking down -Z, image up = +Y
+    cd.clip_end = 200
 
 
 def bisect(f, lo, hi):
@@ -67,7 +79,7 @@ def turn_head(arm, turns):
 
 
 def pose_asana(arm, rest, aid):
-    title, sk, builder, reach, rng, head, src = YP.ASANAS[aid]
+    title, sk, builder, reach, rng, head, src, side = YP.ASANAS[aid]
     x = bisect(reach, *rng) if reach else None
     spec = builder(x)
     YP.apply_pose(arm, rest, spec)
@@ -78,6 +90,11 @@ def pose_asana(arm, rest, aid):
         J[k] = J[k] + V((0, 0, dz))
     YP.apply_pose(arm, rest, spec)
     turn_head(arm, head)
+    jj = YP.posed_joints(arm)
+    for s_ in ("left", "right"):
+        for a_, b_, c_ in (("Hip", "Knee", "Ankle"), ("Shoulder", "Elbow", "Wrist")):
+            u, w = jj[s_ + a_] - jj[s_ + b_], jj[s_ + c_] - jj[s_ + b_]
+            print(f"ANGLE {s_} {b_.lower()} {math.degrees(u.angle(w)):.1f}", flush=True)
     print(f"POSE {aid} theta={'-' if x is None else round(math.degrees(x), 1)} reach_miss="
           f"{'-' if reach is None else round(reach(x), 4)} lowest={YP.min_z(objs):.3f}", flush=True)
     return x
@@ -101,14 +118,23 @@ def store_action(arm, aid):
 
 def render_six(scene, arm, cam, out, aid):
     objs = YP.parts()
-    for view, (d, pitch) in SIX.items():
-        YP.VIEWS[view] = (d, pitch)
-        YP.turn_body(arm, view)
-        YP.place_camera(cam, YP.world_points(objs), view, margin=0.86)
-        scene.render.filepath = os.path.join(out, f"{aid}_{view}.jpg")
+    os.makedirs(os.path.join(out, aid), exist_ok=True)
+    for view, dp in SIX.items():
+        if dp is None:
+            YP.VIEWS["front"] = SIX["front"]
+            YP.turn_body(arm, "front")
+            arm.rotation_euler = (0, 0, math.pi / 2)   # the frontal plane runs up the picture, head end at the top
+            bpy.context.view_layer.update()
+            top_camera(cam, YP.world_points(objs))
+        else:
+            YP.VIEWS[view] = dp
+            YP.turn_body(arm, view)
+            YP.place_camera(cam, YP.world_points(objs), view, margin=0.86)
+        scene.render.filepath = os.path.join(out, aid, f"{view}.jpg")
         bpy.ops.render.render(write_still=True)
         print(f"STILL {scene.render.filepath}", flush=True)
     arm.rotation_euler = (0, 0, 0)
+    cam.data.type = "PERSP"
     bpy.context.view_layer.update()
 
 
