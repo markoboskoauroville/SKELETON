@@ -105,6 +105,9 @@ HAND_POSES = {
     "anjali": {"thumb": {"cmc": (-4.0, 0.0, 0.0), "mcp": 0.0, "ip": 0.0}},
     # Bhairava p.431 (dhyana): both palms up in the lap, right on the left, fingers relaxed
     "dhyana": {**_relaxed(0.10), "spread": 1.0, "thumb": {"cmc": (2.0, 6.0, 5.0), "mcp": 5.0, "ip": 6.0}},
+    # Y4d-7 (d): fingers wrapped round a heel, ankle, calf or toe, the thumb on the other side (hand holds the body)
+    "grip": {"index": (0.55, 0.60, 0.40), "middle": (0.58, 0.62, 0.40), "ring": (0.60, 0.62, 0.40),
+             "little": (0.62, 0.62, 0.40), "spread": 1.0, "thumb": {"cmc": (25.0, 45.0, 20.0), "mcp": 15.0, "ip": 15.0}},
     # Yoni p.429, the book's variation: middle, ring and little interlocked, index fingers straight, tips together,
     # thumbs out toward the body, pads together
     "yoni": {"index": (0.04, 0.03, 0.0), "middle": (0.62, 0.62, 0.30), "ring": (0.62, 0.62, 0.30),
