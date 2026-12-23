@@ -183,3 +183,5 @@ Launch: `--cameras "ILCE-7M5,FaceTime,pixel,nothing"` (names or parts of names).
 - Wyoga: data/sequences.json (bundled) lists ready sequences by starter pose id; the SEQUENCE popup (ALL POSES / WYOGA) in row 3 picks what
   START SESSION runs. Wyoga = Upward Salute, Down Dog, Warrior II, Tree, then the Sun Salutation (Mountain, Upward Salute, Forward Fold, Plank,
   Chaturanga, Upward Dog, Down Dog, Forward Fold, Upward Salute, Mountain). ALL POSES = the ten starters (the five floor poses are in) + saved.
+
+v16 (23.12.2026): app/Screens.swift (from MANTRA_BROWSER) replaces placeOnBuiltInScreen: his saved place always wins. Built and released; not tried live.
